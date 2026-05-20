@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>目押し練習機</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: radial-gradient(ellipse at center, #1a1a2e 0%, #0d0d1a 100%);
+  color: #e0e0e0;
+  font-family: 'Courier New', Consolas, monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  user-select: none;
+}
+
+h1 {
+  font-size: 1.8rem;
+  color: #ffd700;
+  text-shadow: 0 0 20px rgba(255,215,0,0.8), 0 0 40px rgba(255,215,0,0.3);
+  letter-spacing: 4px;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  color: #556;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+/* Target area */
+#target-area {
+  background: #0a0a18;
+  border: 1px solid #2a2a4a;
+  border-radius: 8px;
+  padding: 10px 20px;
+  margin-bottom: 12px;
+  text-align: center;
+  width: 100%;
+  max-width: 450px;
+}
+#target-area .lbl { color: #446; font-size: 0.65rem; letter-spacing: 2px; margin-bottom: 2px; }
+#target-name { font-size: 1.5rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+
+/* Machine */
+#machine {
+  background: linear-gradient(180deg, #1a1a2e 0%, #12122a 100%);
+  border: 2px solid #2a2a4a;
+  border-radius: 14px;
+  padding: 16px;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.8);
+}
+
+/* Reels */
+#reels {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  padding: 8px;
+  background: #030306;
+  border: 2px solid #222;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.reel-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.reel-wrap canvas { display: block; border: 1px solid #222; border-radius: 3px; }
+.reel-wrap canvas.stopped { border-color: #886600; box-shadow: 0 0 8px rgba(255,200,0,0.3); }
+
+/* Results */
+#results {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.res {
+  flex: 1;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: bold;
+  background: #0a0a12;
+  border: 1px solid #1a1a2a;
+  color: #334;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+.res.perfect { background: #001500; border-color: #00cc00; color: #00ff66; text-shadow: 0 0 6px #00ff00; }
+.res.good    { background: #1a1000; border-color: #cc8800; color: #ffaa00; }
+.res.ok      { background: #100020; border-color: #6644cc; color: #9977ff; }
+.res.miss    { background: #1a0000; border-color: #880000; color: #ff4444; }
+
+/* Stop buttons */
+#stop-btns {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.stop-btn {
+  flex: 1;
+  height: 56px;
+  background: linear-gradient(180deg, #cc2200 0%, #880000 100%);
+  border: 2px solid #ff4422;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 0 #440000, 0 0 10px rgba(200,34,0,0.2);
+  transition: all 0.08s;
+  position: relative; top: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.2;
+}
+.stop-btn .key { font-size: 0.6rem; color: rgba(255,255,255,0.5); }
+.stop-btn:hover:not(:disabled) { background: linear-gradient(180deg, #ee3311 0%, #aa1100 100%); }
+.stop-btn:active:not(:disabled), .stop-btn.pressed { top: 3px; box-shadow: 0 1px 0 #440000; }
+.stop-btn:disabled { background: linear-gradient(180deg, #2a1010 0%, #1a0a0a 100%); border-color: #330000; color: #442222; box-shadow: none; cursor: not-allowed; }
+
+/* Start button */
+#start-btn {
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(180deg, #006600 0%, #004400 100%);
+  border: 2px solid #00aa00;
+  border-radius: 8px;
+  color: #00ff88;
+  font-size: 1rem;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  letter-spacing: 3px;
+  box-shadow: 0 4px 0 #002200, 0 0 15px rgba(0,150,0,0.2);
+  transition: all 0.08s;
+  position: relative; top: 0;
+}
+#start-btn:hover:not(:disabled) { background: linear-gradient(180deg, #008800 0%, #005500 100%); }
+#start-btn:active:not(:disabled) { top: 3px; box-shadow: 0 1px 0 #002200; }
+#start-btn:disabled { background: #0a110a; border-color: #1a2a1a; color: #334433; box-shadow: none; cursor: not-allowed; }
+
+/* Settings */
+#settings {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  width: 100%;
+  max-width: 450px;
+}
+.panel {
+  flex: 1;
+  background: #0a0a15;
+  border: 1px solid #1a1a2a;
+  border-radius: 8px;
+  padding: 10px;
+}
+.panel h3 { font-size: 0.62rem; color: #445; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
+.setting-btn {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  margin-bottom: 3px;
+  background: #080812;
+  border: 1px solid #1a1a2a;
+  border-radius: 4px;
+  color: #778;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.1s;
+}
+.setting-btn:hover { background: #10102a; color: #99a; border-color: #2a2a44; }
+.setting-btn.active { background: #001028; border-color: #3366cc; color: #66aaff; }
+
+/* Stats */
+#stats {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  width: 100%;
+  max-width: 450px;
+  background: #080810;
+  border: 1px solid #1a1a2a;
+  border-radius: 8px;
+  padding: 10px;
+}
+.stat { flex: 1; text-align: center; }
+.stat .slbl { font-size: 0.6rem; color: #446; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.stat .sval { font-size: 1.6rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 8px rgba(255,215,0,0.4); font-variant-numeric: tabular-nums; }
+
+/* Message overlay */
+#msg {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: rgba(5,5,20,0.95);
+  border: 2px solid #ffd700;
+  border-radius: 12px;
+  padding: 16px 36px;
+  font-size: 1.8rem;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
+  z-index: 100;
+  transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1);
+  min-width: 240px;
+}
+#msg.show { transform: translate(-50%, -50%) scale(1); }
+
+/* Strip guide */
+#strip-guide {
+  margin-top: 10px;
+  width: 100%;
+  max-width: 450px;
+  background: #080810;
+  border: 1px solid #1a1a2a;
+  border-radius: 8px;
+  padding: 10px;
+}
+#strip-guide h3 { font-size: 0.62rem; color: #445; letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+.strip-row { display: flex; gap: 4px; margin-bottom: 4px; align-items: center; }
+.strip-row .rlbl { font-size: 0.65rem; color: #556; width: 40px; }
+.strip-cell {
+  flex: 1;
+  height: 20px;
+  background: #0a0a12;
+  border: 1px solid #111;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  color: #334;
+}
+.strip-cell.target-cell { background: #001020; border-color: #2244aa; color: #4488ff; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>目押し練習機</h1>
+<p class="subtitle">SPACE=スタート　Z=左停止　X=中停止　C=右停止</p>
+
+<div id="target-area">
+  <div class="lbl">▶ TARGET ◀</div>
+  <div id="target-name">赤7</div>
+</div>
+
+<div id="machine">
+  <div id="reels">
+    <div class="reel-wrap"><canvas id="r0" width="124" height="240"></canvas></div>
+    <div class="reel-wrap"><canvas id="r1" width="124" height="240"></canvas></div>
+    <div class="reel-wrap"><canvas id="r2" width="124" height="240"></canvas></div>
+  </div>
+
+  <div id="results">
+    <div class="res" id="res0">---</div>
+    <div class="res" id="res1">---</div>
+    <div class="res" id="res2">---</div>
+  </div>
+
+  <div id="stop-btns">
+    <button class="stop-btn" id="s0" disabled>STOP<span class="key">[Z]</span></button>
+    <button class="stop-btn" id="s1" disabled>STOP<span class="key">[X]</span></button>
+    <button class="stop-btn" id="s2" disabled>STOP<span class="key">[C]</span></button>
+  </div>
+
+  <button id="start-btn">▶ START [SPACE]</button>
+</div>
+
+<div id="settings">
+  <div class="panel">
+    <h3>ターゲット</h3>
+    <button class="setting-btn active" data-target="seven">赤7　★★★</button>
+    <button class="setting-btn" data-target="bar">BAR　★★☆</button>
+    <button class="setting-btn" data-target="watermelon">スイカ　★★☆</button>
+    <button class="setting-btn" data-target="bell">ベル　★☆☆</button>
+    <button class="setting-btn" data-target="cherry">チェリー　★☆☆</button>
+    <button class="setting-btn" data-target="replay">リプレイ　★☆☆</button>
+  </div>
+  <div class="panel">
+    <h3>スピード</h3>
+    <button class="setting-btn active" data-speed="1">超低速</button>
+    <button class="setting-btn" data-speed="2">低速</button>
+    <button class="setting-btn" data-speed="3">普通</button>
+    <button class="setting-btn" data-speed="5">高速</button>
+    <button class="setting-btn" data-speed="8">爆速</button>
+    <br>
+    <button class="setting-btn" id="reset-btn" style="margin-top:6px;color:#664;border-color:#332;">スコアリセット</button>
+  </div>
+</div>
+
+<div id="stats">
+  <div class="stat"><div class="slbl">SCORE</div><div class="sval" id="score">0</div></div>
+  <div class="stat"><div class="slbl">ROUND</div><div class="sval" id="round">0</div></div>
+  <div class="stat"><div class="slbl">BEST</div><div class="sval" id="best">0</div></div>
+  <div class="stat"><div class="slbl">HIT%</div><div class="sval" id="hitp">-</div></div>
+</div>
+
+<div id="strip-guide">
+  <h3>リール配列ガイド（青=ターゲット）</h3>
+  <div class="strip-row"><span class="rlbl">LEFT</span><div id="sg0" style="display:flex;gap:2px;flex:1;"></div></div>
+  <div class="strip-row"><span class="rlbl">CTR</span><div id="sg1" style="display:flex;gap:2px;flex:1;"></div></div>
+  <div class="strip-row"><span class="rlbl">RIGHT</span><div id="sg2" style="display:flex;gap:2px;flex:1;"></div></div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+const SH = 80; // symbol height px
+const RW = 124; // reel width px
+const RH = SH * 3; // 240px
+
+const SYMS = {
+  seven:      { lbl:'7',   color:'#ff4444', bg:'#280000', border:'#cc3333', sz:46, w:'bold' },
+  bar:        { lbl:'BAR', color:'#ffd700', bg:'#181200', border:'#aa8800', sz:24, w:'bold' },
+  bell:       { lbl:'🔔',  color:'#fff',    bg:'#201a00', border:'#886600', sz:36, w:'normal' },
+  watermelon: { lbl:'🍉',  color:'#fff',    bg:'#001800', border:'#226622', sz:36, w:'normal' },
+  cherry:     { lbl:'🍒',  color:'#fff',    bg:'#180010', border:'#662244', sz:36, w:'normal' },
+  replay:     { lbl:'RP',  color:'#88aaff', bg:'#000818', border:'#223366', sz:26, w:'bold' },
+  blank:      { lbl:'',    color:'#222',    bg:'#060606', border:'#0e0e0e', sz:20, w:'normal' },
+};
+
+const TARGET_INFO = {
+  seven:      { name:'赤7',     color:'#ff4444' },
+  bar:        { name:'BAR',    color:'#ffd700' },
+  bell:       { name:'ベル',    color:'#ffcc00' },
+  watermelon: { name:'スイカ',  color:'#44cc44' },
+  cherry:     { name:'チェリー',color:'#ff6699' },
+  replay:     { name:'リプレイ',color:'#88aaff' },
+};
+
+// 21-symbol strips per reel (realistic pachislot layout)
+const STRIPS = [
+  ['replay','blank','cherry','blank','bell','blank','watermelon','blank','bar','blank',
+   'cherry','blank','bell','blank','replay','blank','bell','blank','seven','blank','watermelon'],
+  ['bell','blank','replay','blank','cherry','blank','bell','blank','watermelon','blank',
+   'bar','blank','cherry','blank','bell','blank','replay','blank','seven','blank','bell'],
+  ['watermelon','blank','bell','blank','replay','blank','cherry','blank','bell','blank',
+   'watermelon','blank','bar','blank','bell','blank','replay','blank','seven','blank','cherry'],
+];
+
+// ── Reel ──────────────────────────────────────────────
+class Reel {
+  constructor(id, strip) {
+    this.cv = document.getElementById(id);
+    this.cx = this.cv.getContext('2d');
+    this.strip = strip;
+    this.N = strip.length;
+    this.pos = (Math.floor(Math.random() * this.N)) * SH;
+    this.speed = 3;
+    this.spinning = false;
+    this.stopped = false;
+    this.dist = null;
+  }
+
+  startSpin() {
+    this.spinning = true;
+    this.stopped = false;
+    this.dist = null;
+    this.cv.classList.remove('stopped');
+  }
+
+  stopSpin(target) {
+    if (!this.spinning || this.stopped) return;
+    this.spinning = false;
+    this.stopped = true;
+    this.snap();
+    this.dist = this.distanceTo(target);
+    this.cv.classList.add('stopped');
+  }
+
+  snap() {
+    const rem = this.pos % SH;
+    this.pos = rem <= SH / 2 ? this.pos - rem : this.pos + (SH - rem);
+    this.pos = ((this.pos % (this.N * SH)) + this.N * SH) % (this.N * SH);
+  }
+
+  centerIdx() {
+    return (Math.floor(this.pos / SH) + 1) % this.N;
+  }
+
+  distanceTo(target) {
+    const ci = this.centerIdx();
+    let bFwd = this.N, bBwd = this.N;
+    for (let i = 0; i < this.N; i++) {
+      if (this.strip[i] === target) {
+        const fwd = (i - ci + this.N) % this.N;
+        const bwd = (ci - i + this.N) % this.N;
+        if (fwd < bFwd) bFwd = fwd;
+        if (bwd < bBwd) bBwd = bwd;
+      }
+    }
+    if (bFwd === 0) return 0;
+    return bFwd <= bBwd ? bFwd : -bBwd;
+  }
+
+  update() {
+    if (this.spinning) {
+      this.pos = (this.pos + this.speed) % (this.N * SH);
+    }
+  }
+
+  draw() {
+    const cx = this.cx;
+    cx.clearRect(0, 0, RW, RH);
+    cx.fillStyle = '#050508';
+    cx.fillRect(0, 0, RW, RH);
+
+    const start = Math.floor(this.pos / SH);
+    const yOff = -(this.pos % SH);
+
+    for (let di = 0; di <= 3; di++) {
+      const idx = (start + di) % this.N;
+      const y = di * SH + yOff;
+      if (y > RH) break;
+      this.drawSym(idx, y, this.stopped && di === 1);
+    }
+
+    // Win line box
+    cx.strokeStyle = this.stopped ? 'rgba(255,200,0,0.7)' : 'rgba(255,200,0,0.15)';
+    cx.lineWidth = this.stopped ? 2 : 1;
+    cx.strokeRect(2, SH + 1, RW - 4, SH - 2);
+
+    // Gradient fade top/bottom
+    const gt = cx.createLinearGradient(0, 0, 0, SH * 0.65);
+    gt.addColorStop(0, 'rgba(5,5,8,0.98)');
+    gt.addColorStop(1, 'rgba(5,5,8,0)');
+    cx.fillStyle = gt;
+    cx.fillRect(0, 0, RW, SH * 0.65);
+
+    const gb = cx.createLinearGradient(0, RH - SH * 0.65, 0, RH);
+    gb.addColorStop(0, 'rgba(5,5,8,0)');
+    gb.addColorStop(1, 'rgba(5,5,8,0.98)');
+    cx.fillStyle = gb;
+    cx.fillRect(0, RH - SH * 0.65, RW, SH * 0.65);
+  }
+
+  drawSym(idx, y, hi) {
+    const cx = this.cx;
+    const s = SYMS[this.strip[idx]];
+    const p = 4;
+    cx.fillStyle = s.bg;
+    cx.beginPath();
+    if (cx.roundRect) cx.roundRect(p, y + p, RW - p*2, SH - p*2, 5);
+    else cx.rect(p, y + p, RW - p*2, SH - p*2);
+    cx.fill();
+    cx.strokeStyle = hi ? '#ffd700' : s.border;
+    cx.lineWidth = hi ? 2 : 1;
+    cx.stroke();
+    if (s.lbl) {
+      cx.fillStyle = s.color;
+      cx.font = `${s.w} ${s.sz}px Arial, sans-serif`;
+      cx.textAlign = 'center';
+      cx.textBaseline = 'middle';
+      cx.fillText(s.lbl, RW / 2, y + SH / 2);
+    }
+  }
+}
+
+// ── Game state ─────────────────────────────────────────
+let reels = [];
+let target = 'seven';
+let spd = 1;
+let state = 'idle'; // idle | spinning | done
+let stoppedN = 0;
+let score = 0, round = 0, best = 0, hits = 0, totalStops = 0;
+
+function eval_(dist) {
+  if (dist === 0)  return { t:'ピッタリ！', c:'perfect', p:100 };
+  if (dist === 1)  return { t:'1コマ早い',  c:'good',    p:80 };
+  if (dist === 2)  return { t:'2コマ早い',  c:'good',    p:60 };
+  if (dist > 0 && dist <= 4) return { t:`${dist}コマ早い`, c:'ok', p:30 };
+  if (dist === -1) return { t:'1コマ遅い',  c:'ok',      p:20 };
+  if (dist === -2) return { t:'2コマ遅い',  c:'miss',    p:5  };
+  return { t: dist > 0 ? `大きくズレ(早)` : `大きくズレ(遅)`, c:'miss', p:0 };
+}
+
+function startGame() {
+  if (state !== 'idle') return;
+  state = 'spinning';
+  stoppedN = 0;
+  reels.forEach((r, i) => {
+    r.speed = spd;
+    r.startSpin();
+    const re = document.getElementById(`res${i}`);
+    re.textContent = '---'; re.className = 'res';
+  });
+  document.getElementById('start-btn').disabled = true;
+  for (let i = 0; i < 3; i++) document.getElementById(`s${i}`).disabled = false;
+}
+
+function stopReel(i) {
+  if (state !== 'spinning') return;
+  const r = reels[i];
+  if (!r.spinning) return;
+  r.stopSpin(target);
+
+  const ev = eval_(r.dist);
+  const re = document.getElementById(`res${i}`);
+  re.textContent = ev.t; re.className = `res ${ev.c}`;
+  document.getElementById(`s${i}`).disabled = true;
+
+  totalStops++;
+  if (r.dist === 0) hits++;
+  stoppedN++;
+  if (stoppedN === 3) { state = 'done'; setTimeout(finish, 350); }
+}
+
+function finish() {
+  round++;
+  let rScore = 0;
+  reels.forEach(r => { rScore += eval_(r.dist).p; });
+  score += rScore;
+  if (score > best) best = score;
+  updateStats();
+
+  const pct = rScore / 300;
+  let msg, col;
+  if (pct >= 1.0)        { msg = '🎰 JACKPOT！！'; col = '#ffd700'; }
+  else if (pct >= 0.75)  { msg = '✨ EXCELLENT!';  col = '#00ff88'; }
+  else if (pct >= 0.4)   { msg = '👍 GOOD!';       col = '#88aaff'; }
+  else                   { msg = '💫 MISS...';      col = '#ff6644'; }
+  showMsg(msg, col);
+
+  setTimeout(() => {
+    state = 'idle';
+    document.getElementById('start-btn').disabled = false;
+    for (let i = 0; i < 3; i++) document.getElementById(`s${i}`).disabled = true;
+  }, 1500);
+}
+
+function showMsg(text, color) {
+  const el = document.getElementById('msg');
+  el.textContent = text; el.style.color = color; el.style.borderColor = color;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('round').textContent = round;
+  document.getElementById('best').textContent = best;
+  document.getElementById('hitp').textContent =
+    totalStops > 0 ? Math.round(hits / totalStops * 100) + '%' : '-';
+}
+
+function setTarget(sym) {
+  target = sym;
+  const info = TARGET_INFO[sym];
+  const el = document.getElementById('target-name');
+  el.textContent = info.name;
+  el.style.color = info.color;
+  el.style.textShadow = `0 0 12px ${info.color}88`;
+  document.querySelectorAll('[data-target]').forEach(b =>
+    b.classList.toggle('active', b.dataset.target === sym));
+  updateStripGuide();
+}
+
+function setSpeed(s) {
+  spd = s;
+  reels.forEach(r => r.speed = s);
+  document.querySelectorAll('[data-speed]').forEach(b =>
+    b.classList.toggle('active', parseInt(b.dataset.speed) === s));
+}
+
+function updateStripGuide() {
+  STRIPS.forEach((strip, ri) => {
+    const cont = document.getElementById(`sg${ri}`);
+    cont.innerHTML = '';
+    strip.forEach(sym => {
+      const cell = document.createElement('div');
+      cell.className = 'strip-cell' + (sym === target ? ' target-cell' : '');
+      if (sym === target) cell.textContent = SYMS[sym].lbl || sym;
+      cont.appendChild(cell);
+    });
+  });
+}
+
+function resetStats() {
+  score = 0; round = 0; best = 0; hits = 0; totalStops = 0;
+  updateStats();
+}
+
+// ── Main loop ──────────────────────────────────────────
+function loop() {
+  reels.forEach(r => { r.update(); r.draw(); });
+  requestAnimationFrame(loop);
+}
+
+// ── Init ───────────────────────────────────────────────
+function init() {
+  reels = STRIPS.map((strip, i) => new Reel(`r${i}`, strip));
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  for (let i = 0; i < 3; i++) {
+    const i_ = i;
+    document.getElementById(`s${i}`).addEventListener('click', () => stopReel(i_));
+  }
+  document.querySelectorAll('[data-target]').forEach(b =>
+    b.addEventListener('click', () => setTarget(b.dataset.target)));
+  document.querySelectorAll('[data-speed]').forEach(b =>
+    b.addEventListener('click', () => setSpeed(parseInt(b.dataset.speed))));
+  document.getElementById('reset-btn').addEventListener('click', resetStats);
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space')  { e.preventDefault(); startGame(); }
+    if (e.code === 'KeyZ')   stopReel(0);
+    if (e.code === 'KeyX')   stopReel(1);
+    if (e.code === 'KeyC')   stopReel(2);
+  });
+
+  setTarget('seven');
+  setSpeed(1);
+  updateStats();
+  loop();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
